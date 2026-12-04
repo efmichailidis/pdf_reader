@@ -6,7 +6,7 @@
 <title>Ευρετήριο</title>
 <style>
 ::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 :root{
   --bg:#FFFFFF; --band:#F5F2EE; --ink:#2A1F1B; --muted:#7A706A; --line:#E4DED6;
@@ -185,6 +185,9 @@ details.facet.active .fval{font-weight:700}
 .fc td.net{font-weight:700}
 .fc td.net .second{font-weight:400}
 .fc td.map{white-space:nowrap}
+.fc td.phone{white-space:nowrap}
+.fc .tel,.dgrid .tel{display:block;color:inherit;text-decoration:none;font-variant-numeric:tabular-nums;word-break:normal}
+.fc a.tel:hover,.dgrid a.tel:hover{color:var(--accent);text-decoration:underline}
 .fc-tag{display:inline-block;white-space:nowrap;font-size:12.5px;font-weight:600;padding:2px 9px 2px 8px;border-left:4px solid var(--c);background:var(--tag);border-radius:2px}
 .status{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .status::before{content:"";width:7px;height:7px;border-radius:1px;background:var(--muted)}
@@ -407,6 +410,8 @@ dialog#mapdlg p{margin:0 0 12px}
 ------------------------------------------------------------------- */
 const DATA_URL = '/api/evretirio';
 const SHOW_POPULAR = false;
+// true: τα Θέματα εμφανίζονται ανοιγμένα (με την κάρτα του θεματοφύλακα). false: εμφανίζονται κλειστά.
+const TOPICS_EXPANDED = true;
 
 const POPULAR = [
   { label: 'Οι Εγκαταστάσεις μας', href: 'https://app.sklavenitismentor.gr/content/page/6a9aa59856303002145606eb', icon: 'building' },
@@ -451,7 +456,9 @@ const ICONS = {
   caret:    '<svg class="tp-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>'
 };
 
-const state = { topics: [], mode: 'alpha', letter: null, q: '', open: new Set(), loaded: false };
+// Το toggled κρατά τα Θέματα που ο χρήστης έβαλε στην αντίθετη κατάσταση από την προεπιλογή (TOPICS_EXPANDED).
+const state = { topics: [], mode: 'alpha', letter: null, q: '', toggled: new Set(), loaded: false };
+const isOpen = id => TOPICS_EXPANDED !== state.toggled.has(id);
 
 /* ---------------- Render ---------------- */
 function renderPopular() {
@@ -500,7 +507,7 @@ function updateFade() {
 
 function itemHTML(t) {
   const c = t.custodian || {};
-  const open = state.open.has(t.id);
+  const open = isOpen(t.id);
   const tel = (c.phone || '').replace(/[^\d+]/g, '');
   const contact = [
     c.phone ? `<a href="tel:${esc(tel)}">${ICONS.phone}${esc(c.phone)}</a>` : '',
@@ -591,7 +598,7 @@ $('tp-results').addEventListener('click', e => {
   const open = btn.getAttribute('aria-expanded') !== 'true';
   btn.setAttribute('aria-expanded', open);
   document.getElementById('tp-p-' + id).hidden = !open;
-  open ? state.open.add(id) : state.open.delete(id);
+  state.toggled.has(id) ? state.toggled.delete(id) : state.toggled.add(id);
 });
 
 $('tp-letters').addEventListener('scroll', updateFade, { passive: true });
@@ -724,7 +731,7 @@ load();
 (function(){
 "use strict";
 // Endpoint που επιστρέφει { success, items: { stores: [[...]], facilities: [[...]] } }
-const API_URL = "/api/stores";
+const API_URL = "/api/v1/stores";
 
 const coll = new Intl.Collator("el",{numeric:true,sensitivity:"base"});
 const nf = new Intl.NumberFormat("el-GR",{maximumFractionDigits:2});
@@ -735,24 +742,26 @@ const EMPTY_LABEL = "Χωρίς τιμή";
 /* Τα κουμπιά «είδους εγκατάστασης». Τα Καταστήματα έρχονται από τον πίνακα stores, τα υπόλοιπα
    από τον πίνακα facilities, φιλτραρισμένα με βάση την «Κατηγορία Εγκατάστασης». Το match είναι
    λίστα λέξεων-κλειδιών (χωρίς τόνους, πεζά): αν η κατηγορία περιέχει κάποια, ανήκει στο κουμπί.
+   Το priority καθορίζει ποιο κουμπί «διεκδικεί» πρώτο μια εγγραφή (μικρότερο = πρώτο, default 1): π.χ. η
+   κατηγορία «Κέντρο Διανομής Παραγγελιών (dark store)» περιέχει και «διανομ» και «dark», και ανήκει στα Darkstores.
    Ό,τι δεν ταιριάζει πουθενά εμφανίζεται αυτόματα στο κουμπί «Λοιπές εγκαταστάσεις». */
 const GROUPS = [
   { id:"stores", label:"Καταστήματα",       kind:"stores" },
   { id:"dc",     label:"Κέντρα Διανομής",   kind:"facilities", match:["διανομ"] },
   { id:"prod",   label:"Μονάδες Παραγωγής", kind:"facilities", match:["παραγωγ"] },
-  { id:"dark",   label:"Darkstores",        kind:"facilities", match:["dark"] }
+  { id:"dark",   label:"Darkstores",        kind:"facilities", match:["dark"], priority:0 }
 ];
 
 const SCHEMAS = {
   stores:{
     one:"κατάστημα", many:"καταστήματα",
-    fields:{code:["Κωδικός"],name:["Ονομασία"],type:["Τύπος Καταστήματος"],address:["Διεύθυνση"],tk:["ΤΚ"],city:["Πόλη / Περιοχή"],geo:["Γεωγραφική Περιφέρεια"],network:["ΔΙΚΤΥΟ","Δίκτυο Εξυπηρέτησης"],region:["ΠΕΡΙΦΕΡΕΙΑ"],status:["Κατάσταση"],loctype:["Τύπος τοποθεσίας"],owner:["Ιδιοκτησιακό καθεστώς"],area:["Επιφάνεια ακινήτου (τ.μ.)"],desc:["Ανάλυση / περιγραφή ακινήτου"],email:["Email"],update:["ΤΕΛΕΥΤΑΙΑ ΕΝΗΜΕΡΩΣΗ"]},
+    fields:{code:["Κωδικός"],name:["Ονομασία"],type:["Τύπος Καταστήματος"],address:["Διεύθυνση"],tk:["ΤΚ"],city:["Πόλη / Περιοχή"],geo:["Γεωγραφική Περιφέρεια"],network:["ΔΙΚΤΥΟ","Δίκτυο Εξυπηρέτησης"],region:["ΠΕΡΙΦΕΡΕΙΑ"],status:["Κατάσταση"],loctype:["Τύπος τοποθεσίας"],owner:["Ιδιοκτησιακό καθεστώς"],area:["Επιφάνεια ακινήτου (τ.μ.)"],desc:["Ανάλυση / περιγραφή ακινήτου"],email:["Email"],update:["ΤΕΛΕΥΤΑΙΑ ΕΝΗΜΕΡΩΣΗ"],phone:["Τηλέφωνο","Τηλέφωνα","Τηλ.","Τηλέφωνο επικοινωνίας"]},
     typeLabel:"Τύπος",
     facets:[["type","Τύπος"],["geo","Γεωγρ. περιφέρεια"],["network","Δίκτυο"],["region","Περιφέρεια"],["owner","Ιδιοκτησία"]]
   },
   facilities:{
     one:"εγκατάσταση", many:"εγκαταστάσεις",
-    fields:{code:["Κωδικός Εγκατάστασης","Κωδικός"],name:["Ονομασία"],type:["Κατηγορία Εγκατάστασης"],address:["Διεύθυνση"],tk:["ΤΚ"],city:["Πόλη / Περιοχή"],geo:["Γεωγραφική Περιφέρεια"],network:["Δίκτυο Εξυπηρέτησης","ΔΙΚΤΥΟ"],region:["ΠΕΡΙΦΕΡΕΙΑ"],status:["Κατάσταση"],loctype:["Τύπος τοποθεσίας"],owner:["Ιδιοκτησιακό καθεστώς"],area:["Επιφάνεια ακινήτου (τ.μ.)"],desc:["Ανάλυση / περιγραφή ακινήτου"],email:["Email"],update:["ΤΕΛΕΥΤΑΙΑ ΕΝΗΜΕΡΩΣΗ"]},
+    fields:{code:["Κωδικός Εγκατάστασης","Κωδικός"],name:["Ονομασία"],type:["Κατηγορία Εγκατάστασης"],address:["Διεύθυνση"],tk:["ΤΚ"],city:["Πόλη / Περιοχή"],geo:["Γεωγραφική Περιφέρεια"],network:["Δίκτυο Εξυπηρέτησης","ΔΙΚΤΥΟ"],region:["ΠΕΡΙΦΕΡΕΙΑ"],status:["Κατάσταση"],loctype:["Τύπος τοποθεσίας"],owner:["Ιδιοκτησιακό καθεστώς"],area:["Επιφάνεια ακινήτου (τ.μ.)"],desc:["Ανάλυση / περιγραφή ακινήτου"],email:["Email"],update:["ΤΕΛΕΥΤΑΙΑ ΕΝΗΜΕΡΩΣΗ"],phone:["Τηλέφωνο","Τηλέφωνα","Τηλ.","Τηλέφωνο επικοινωνίας"]},
     typeLabel:"Κατηγορία",
     facets:[["type","Κατηγορία"],["geo","Γεωγρ. περιφέρεια"],["network","Δίκτυο"],["region","Περιφέρεια"],["owner","Ιδιοκτησία"],["loctype","Τύπος τοποθεσίας"]]
   }
@@ -790,15 +799,18 @@ const COLUMNS = [
   {key:"map",label:"Χάρτης",nosort:true,cls:"map"},
   {key:"geo",label:"Γεωγρ. περιφέρεια"},
   {key:"network",label:"Δίκτυο",cls:"net"},
-  {key:"status",label:"Κατάσταση"},
-  {key:"owner",label:"Ιδιοκτησία"},
+  {key:"status",label:"Κατάσταση",hidden:true},
+  {key:"owner",label:"Ιδιοκτησία",hidden:true},
+  {key:"phone",label:"Τηλέφωνο",nosort:true,cls:"phone"},
   {key:"area",label:"Επιφάνεια (τ.μ.)",hidden:true}
 ];
-const TABLE_COLS = COLUMNS.filter(c=>!c.hidden);
+// Στήλες του πίνακα (ίδιες για όλα τα είδη): το Τηλέφωνο αντικατέστησε την Κατάσταση και την Ιδιοκτησία,
+// που εμφανίζονται πλέον στη γραμμή λεπτομερειών και παραμένουν διαθέσιμες στην ταξινόμηση/φίλτρα.
+const colsOf = g => COLUMNS.filter(c=>!c.hidden);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fold = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const fold = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ς/g,"σ");
 const clean = v => (v==null?"":String(v)).replace(/\s+$/,"").replace(/^\s+/,"");
 
 function parseArea(s){
@@ -812,7 +824,34 @@ function parseArea(s){
   return isFinite(n) ? n : null;
 }
 
-function buildDataset(kind, rows){
+/* Τα τηλέφωνα έρχονται σε ξεχωριστά φύλλα στο json: { phones: { stores: {κωδικός: "τηλ"}, facilities: {κλειδί: "τηλ"} } }.
+   Καταστήματα: αντιστοίχιση με τον κωδικό. Εγκαταστάσεις: πρώτα με τον κωδικό (π.χ. 901–906 για τα dark stores,
+   που βρίσκονται στο φύλλο των καταστημάτων), μετά με σύντομο όνομα (π.χ. «ΦΟΥΣΑΣ» → «Κέντρο Διανομής Φούσας»),
+   μόνο όταν το όνομα ταιριάζει σε ΜΙΑ ακριβώς εγκατάσταση. Ό,τι δεν ταιριάζει αγνοείται. */
+function splitPhones(raw){
+  if(raw==null) return [];
+  return String(raw).split(/[;,\n\/]+/).map(s=>s.trim()).filter(s=>/\d/.test(s));
+}
+function attachPhones(kind, items, sheets){
+  if(!sheets || typeof sheets!=="object") return;
+  const valid = v => v!=null && fold(v).trim()!=="" && fold(v).trim()!=="τηλεφωνο";
+  const own = o => (o && typeof o==="object") ? o : {};
+  const byCode = new Map(), byName = [];
+  for(const src of [own(sheets.stores), own(sheets.facilities)])
+    for(const [k,v] of Object.entries(src)){ if(valid(v) && k) { byCode.set(clean(k), v); byName.push([fold(k), v]); } }
+  for(const it of items){
+    if(it.phones.length) continue;   // αν υπάρχει στήλη τηλεφώνου στη γραμμή, υπερισχύει
+    if(byCode.has(it.code)) it.phones = splitPhones(byCode.get(it.code));
+  }
+  if(kind!=="facilities") return;
+  for(const [key,v] of byName){
+    if(key.length<4) continue;
+    const hits = items.filter(it=>!it.phones.length && fold(it.name).includes(key));
+    if(hits.length===1) hits[0].phones = splitPhones(v);
+  }
+}
+
+function buildDataset(kind, rows, phoneSheets){
   const sc = SCHEMAS[kind];
   if(!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0])) return null;
   const header = rows[0].map(h=>clean(h).toLowerCase());
@@ -821,6 +860,8 @@ function buildDataset(kind, rows){
     idx[k] = -1;
     for(const n of names){ const i = header.indexOf(n.toLowerCase()); if(i>=0){ idx[k]=i; break; } }
   }
+  // Αν η στήλη τηλεφώνου έχει άλλο όνομα, βρίσκουμε την πρώτη επικεφαλίδα που περιέχει «τηλ»/«phone» (όχι fax)
+  if(idx.phone < 0) idx.phone = header.findIndex(h=>{ const f=fold(h); return (f.includes("τηλ")||f.includes("phone")) && !f.includes("fax"); });
   const has = k => idx[k] >= 0;
   let updateNote = "";
   const items = [];
@@ -835,11 +876,14 @@ function buildDataset(kind, rows){
       id: kind+":"+i, code:g("code"), name:g("name"), type, address:g("address"), tk:g("tk"), city:g("city"),
       geo:g("geo"), network:g("network"), region:g("region"), status:g("status"), loctype:g("loctype"),
       owner:g("owner"), areaRaw:g("area"), area:parseArea(g("area")), desc:g("desc"),
-      emails: g("email").split(/[\s,;]+/).filter(e=>e.includes("@"))
+      emails: g("email").split(/[\s,;]+/).filter(e=>e.includes("@")),
+      phones: g("phone").split(/[;,\n\/]+/).map(s=>s.trim()).filter(s=>/\d/.test(s))
     };
-    it.hay = fold([it.code,it.name,it.address,it.tk,it.tk.replace(/\s/g,""),it.city,it.region,it.network,it.desc,it.emails.join(" ")].join(" | "));
+    it.hay = fold([it.code,it.name,it.address,it.tk,it.tk.replace(/\s/g,""),it.city,it.region,it.network,it.desc,it.emails.join(" "),it.phones.join(" "),it.phones.join("").replace(/\s/g,"")].join(" | "));
     items.push(it);
   });
+  attachPhones(kind, items, phoneSheets);
+  for(const it of items) if(it.phones.length) it.hay += " | " + fold(it.phones.join(" ") + " " + it.phones.join("").replace(/\s/g,""));
   const facets = sc.facets.filter(([k])=>has(k));
   const typeCount = new Map(); items.forEach(i=>{ const t=i.type||EMPTY; typeCount.set(t,(typeCount.get(t)||0)+1); });
   const typeValues = [...typeCount.keys()].sort((a,b)=>typeCount.get(b)-typeCount.get(a));
@@ -855,19 +899,26 @@ const V = () => S.view[S.gid];
 const val = (it,k) => it[k] || EMPTY;
 
 function buildGroups(){
-  const out = [], fac = S.data.facilities, used = new Set();
-  for(const g of GROUPS){
-    if(g.kind==="stores"){
-      if(S.data.stores) out.push({id:g.id,label:g.label,ds:S.data.stores,items:S.data.stores.items,noun:"καταστήματα"});
-    } else if(fac){
-      const items = fac.items.filter(it=>{
+  const fac = S.data.facilities, used = new Set(), claimed = new Map();
+  // Πρώτα «διεκδικούν» εγγραφές τα κουμπιά με μικρότερο priority, ώστε μια εγγραφή να ανήκει σε ένα μόνο κουμπί.
+  if(fac){
+    const byPrio = GROUPS.filter(g=>g.kind==="facilities").sort((a,b)=>(a.priority??1)-(b.priority??1));
+    for(const g of byPrio){
+      claimed.set(g.id, fac.items.filter(it=>{
         if(used.has(it.id)) return false;
         const t = fold(it.type);
         const ok = g.match.some(m=>t.includes(m));
         if(ok) used.add(it.id);
         return ok;
-      });
-      out.push({id:g.id,label:g.label,ds:fac,items,noun:"εγκαταστάσεις"});
+      }));
+    }
+  }
+  const out = [];
+  for(const g of GROUPS){   // η σειρά εμφάνισης είναι αυτή του GROUPS
+    if(g.kind==="stores"){
+      if(S.data.stores) out.push({id:g.id,label:g.label,ds:S.data.stores,items:S.data.stores.items,noun:"καταστήματα"});
+    } else if(fac){
+      out.push({id:g.id,label:g.label,ds:fac,items:claimed.get(g.id),noun:"εγκαταστάσεις"});
     }
   }
   if(fac){
@@ -887,7 +938,7 @@ function load(json, keepViews){
   if(!items || (!items.stores && !items.facilities)) throw new Error("Η απάντηση δεν περιέχει items.stores ή items.facilities.");
   const data = {};
   for(const k of ["stores","facilities"]){
-    if(items[k]){ const d = buildDataset(k, items[k]); if(d) data[k]=d; }
+    if(items[k]){ const d = buildDataset(k, items[k], json.phones); if(d) data[k]=d; }
   }
   if(!Object.keys(data).length) throw new Error("Οι πίνακες δεν έχουν την αναμενόμενη μορφή (πρώτη γραμμή επικεφαλίδες, μετά γραμμές τιμών).");
   S.data = data;
@@ -1004,7 +1055,7 @@ function renderChips(){
 
 function renderHead(){
   const v=V(), tl=G().ds.sc.typeLabel;
-  $("fc-thead").innerHTML = "<tr>" + TABLE_COLS.map(c=>{
+  $("fc-thead").innerHTML = "<tr>" + colsOf(G()).map(c=>{
     const l = c.label || tl;
     if(c.nosort) return `<th class="${c.cls||""}"><span class="th-plain">${esc(l)}</span></th>`;
     const on = v.sort.key===c.key;
@@ -1028,9 +1079,20 @@ function mapLink(it){
   return `<a class="maplink" data-addr="${esc(addr)}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Άνοιγμα στο Google Maps (νέα καρτέλα)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="sr">Χάρτης για ${esc(it.name||it.code)}, ανοίγει σε νέα καρτέλα</span><span class="ext" aria-hidden="true">↗</span></a>`;
 }
 const txt = s => s ? esc(s) : blank;
+function phoneLinks(it){
+  if(!it.phones.length) return blank;
+  // Το κείμενο εμφανίζεται όπως καταχωρήθηκε. Ο σύνδεσμος κλήσης χρησιμοποιεί μόνο τον αριθμό στην αρχή
+  // (π.χ. «214 4103500-1» → 2144103500), και μόνο αν μοιάζει με πλήρη αριθμό.
+  const href = p => {
+    const m = p.match(/^\s*(\(?\+\d+\)?)?[\d\s]+/);
+    const num = m ? m[0].replace(/[^\d+]/g,"") : "";
+    return num.replace(/\D/g,"").length >= 8 ? num : "";
+  };
+  return `<span>${it.phones.map(p=>{ const h=href(p); return h ? `<a class="tel" href="tel:${esc(h)}">${esc(p)}</a>` : `<span class="tel">${esc(p)}</span>`; }).join("")}</span>`;
+}
 
 function renderBody(list){
-  const g=G(), d=g.ds, v=V(), tl=d.sc.typeLabel, span=TABLE_COLS.length+1;
+  const g=G(), d=g.ds, v=V(), tl=d.sc.typeLabel, span=colsOf(g).length+1;
   if(!g.items.length){
     $("fc-tbody").innerHTML = `<tr><td colspan="${span}" class="empty"><p>Δεν υπάρχουν εγγραφές σε αυτό το είδος εγκατάστασης.</p></td></tr>`;
     return;
@@ -1050,8 +1112,7 @@ function renderBody(list){
       <td class="map" data-label="Χάρτης">${mapLink(it)}</td>
       <td data-label="Γεωγρ. περιφέρεια">${txt(it.geo)}</td>
       <td class="net" data-label="Δίκτυο"><span>${txt(it.network)}${it.region?`<span class="second">${esc(it.region)}</span>`:""}</span></td>
-      <td data-label="Κατάσταση">${it.status?`<span class="status ${st}">${esc(it.status)}</span>`:blank}</td>
-      <td data-label="Ιδιοκτησία">${txt(it.owner)}</td>
+      <td class="phone" data-label="Τηλέφωνο">${phoneLinks(it)}</td>
       <td class="chev muted" aria-hidden="true">${open?"▾":"▸"}</td>
     </tr>`;
     if(!open) return row;
@@ -1061,6 +1122,7 @@ function renderBody(list){
       ["Διεύθυνση", txt([it.address,[it.tk,it.city].filter(Boolean).join(" ")].filter(Boolean).join(", "))],
       ["Επιφάνεια ακινήτου", it.area!=null ? esc(nf.format(it.area))+" τ.μ."+(it.areaRaw && it.areaRaw!==String(it.area) ? `<span class="second">Όπως καταχωρήθηκε: ${esc(it.areaRaw)}</span>` : "") : txt(it.areaRaw)]
     ];
+    items.push(["Κατάσταση", it.status ? `<span class="status ${st}">${esc(it.status)}</span>` : blank],["Ιδιοκτησία", txt(it.owner)]);
     if(d.has("region")) items.push(["Περιφέρεια", txt(it.region)]);
     if(d.has("loctype")) items.push(["Τύπος τοποθεσίας", txt(it.loctype)]);
     return row + `<tr class="detail"><td colspan="${span}"><dl class="dgrid">${items.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></td></tr>`;
