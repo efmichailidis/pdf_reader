@@ -2368,7 +2368,7 @@
              "owner": "Θέση εργασίας", "name": "Ονοματεπώνυμο", "email": "..." } ] }
          SHOW_POPULAR: true για να εμφανιστούν πάλι τα «Δημοφιλή Θέματα» πάνω από την αναζήτηση.
       ------------------------------------------------------------------- */
-      const DATA_URL = '/api/v1/evretirio';
+      const DATA_URL = '/api/evretirio';
       const SHOW_POPULAR = true;
       // true: τα Θέματα εμφανίζονται ανοιγμένα (με την κάρτα του θεματοφύλακα). false: εμφανίζονται κλειστά.
       const TOPICS_EXPANDED = true;
@@ -2778,7 +2778,7 @@
     (function() {
       "use strict";
       // Endpoint που επιστρέφει { success, items: { stores: [[...]], facilities: [[...]] } }
-      const API_URL = "/api/v1/storedata";
+      const API_URL = "/api/stores";
 
       const coll = new Intl.Collator("el", {
         numeric: true,
