@@ -95,13 +95,14 @@ button{cursor:pointer}
 .tp-multi .tp-head{position:sticky;top:0;background:var(--band);z-index:1;padding-top:10px}
 .tp-group+.tp-group{margin-top:14px}
 .tp-scroll{max-height:min(62vh,430px);overflow-y:auto}
+
 .tp-list{background:#fff;border:1px solid var(--line);border-radius:6px}
 .tp-scroll.tp-list{overflow-y:auto}
 .tp-item+.tp-item{border-top:1px solid var(--line)}
 .tp-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:0;padding:13px 16px}
 .tp-row:hover{background:var(--row-hover)}
-.tp-row .t{flex:1;font-size:14px}
-.tp-row .t.accent{color:var(--accent)}
+.tp-row .t{flex:1;font-size:14px; font-weight: 700;}
+.tp-row .t.accent{color:var(--accent);}
 .tp-tag{background:var(--tag);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:4px;white-space:nowrap}
 .tp-caret{color:var(--accent);transition:transform .15s ease;flex:none}
 .tp-row[aria-expanded="true"] .tp-caret{transform:rotate(180deg)}
@@ -242,7 +243,7 @@ dialog#mapdlg p{margin:0 0 12px}
   .tab-title{font-size:14px}
   .tp-popular-row{grid-template-columns:1fr}
   .tp-row{flex-wrap:wrap}
-  .tp-row .t{flex-basis:calc(100% - 30px)}
+  .tp-row .t{flex-basis:calc(100% - 30px); font-weight: 700;}
   .tp-tag{order:3}
   .tp-letters{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:14px;scrollbar-width:none;margin:0 -14px;padding:2px 14px 6px}
   .tp-letters::-webkit-scrollbar{display:none}
@@ -537,7 +538,7 @@ function itemHTML(t) {
           ${c.name || c.role ? `
             <div class="lbl">Θεματοφύλακας</div>
             ${c.role ? `<div class="role">${esc(c.role)}</div>` : ''}
-            ${c.name ? `<div class="name">${esc(c.name)}</div>` : ''}
+            ${c.name ? `<div class="role"> <!-- class="name" --> ${esc(c.name)}</div>` : ''}
             ${contact}` : '<div class="none">Δεν έχει οριστεί Θεματοφύλακας για αυτό το Θέμα.</div>'}
         </div>
       </div>
