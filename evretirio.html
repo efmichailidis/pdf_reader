@@ -69,7 +69,7 @@ button{cursor:pointer}
 .tp-pop .lbl{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.3}
 .tp-pop .chev{color:var(--accent);flex:none}
 
-.tp-search{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:0 16px;background:#fff}
+.tp-search{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:0 16px;background:#fff; width: 49.5%}
 .tp-search:focus-within{border-color:var(--accent)}
 .tp-search svg{color:var(--muted);flex:none}
 .tp-search input{border:0;outline:0;background:transparent;font:inherit;padding:14px 0;width:100%}
@@ -161,8 +161,8 @@ details.facet.active .fval{font-weight:700}
 .chip .x{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--soft);font-size:13px;line-height:1}
 
 .fc-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin:16px 2px 10px}
-.fc-summary strong{font-variant-numeric:tabular-nums}
-.fc-note{text-align:right}
+.fc-summary strong{font-variant-numeric:tabular-nums;}
+.fc-note{text-align:right; display: none;}
 .fc-note summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none}
 .fc-note summary::-webkit-details-marker{display:none}
 .fc-note pre{white-space:pre-wrap;text-align:left;font:inherit;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 14px;margin:8px 0 0;max-width:80ch}
@@ -176,17 +176,17 @@ details.facet.active .fval{font-weight:700}
 .fc th[aria-sort="none"] .arrow{color:var(--muted);opacity:.35}
 .fc .th-plain{display:block;padding:14px 12px}
 .fc td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
-.fc tr.row{cursor:pointer}
-.fc tr.row:hover td,.fc tr.row.open td{background:var(--row-hover)}
-.fc tr.row.open td{border-bottom-color:transparent}
+.fc tr.row:hover td{background:var(--row-hover)}
 .fc td.code{font-weight:700;font-variant-numeric:tabular-nums;min-width:4.5em;max-width:10em;overflow-wrap:anywhere}
-.fc td.name .nm{all:unset;cursor:pointer;font-weight:700}
-.fc td.name .nm:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.fc td.name .nm{font-weight:700}
 .fc td .second{display:block;color:var(--muted);font-size:13px}
 .fc td.net{font-weight:700}
 .fc td.net .second{font-weight:400}
-.fc td.map{white-space:nowrap}
+.fc td.map{white-space:nowrap; display: none;}
+.map{display: none;}
 .fc td.phone{white-space:nowrap}
+.fc td.email{min-width:12em}
+.fc a.eml{display:block;color:var(--accent);text-underline-offset:2px;overflow-wrap:anywhere}
 .fc .tel,.dgrid .tel{display:block;color:inherit;text-decoration:none;font-variant-numeric:tabular-nums;word-break:normal}
 .fc a.tel:hover,.dgrid a.tel:hover{color:var(--accent);text-decoration:underline}
 .fc-tag{display:inline-block;white-space:nowrap;font-size:12.5px;font-weight:600;padding:2px 9px 2px 8px;border-left:4px solid var(--c);background:var(--tag);border-radius:2px}
@@ -232,8 +232,10 @@ dialog#mapdlg p{margin:0 0 12px}
   .fc tr.detail td{padding:0 14px 16px;border-bottom:1px solid var(--line)}
   .menu{left:0!important;right:auto!important}
   .fc-note{text-align:left}
+  .tp-search {width: 100%}
 }
 @media (max-width:560px){
+  .map{white-space:nowrap; display: block;}
   .tabs{gap:8px}
   .tab{padding:10px;gap:8px}
   .tab-ico{width:30px;height:30px}
@@ -289,7 +291,7 @@ dialog#mapdlg p{margin:0 0 12px}
 
       <div class="tp-search" id="tp-searchBox">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="tp-q" type="search" placeholder="Αναζήτηση Θέματος ή Θεματοφύλακα" aria-label="Αναζήτηση Θέματος ή Θεματοφύλακα" autocomplete="off">
+        <input id="tp-q" type="search" placeholder="Αναζήτηση..." aria-label="Αναζήτηση..." autocomplete="off">
         <button class="clear" id="tp-clear" type="button" aria-label="Καθαρισμός αναζήτησης">✕</button>
       </div>
 
@@ -417,7 +419,7 @@ dialog#mapdlg p{margin:0 0 12px}
    SHOW_POPULAR: true για να εμφανιστούν πάλι τα «Δημοφιλή Θέματα» πάνω από την αναζήτηση.
 ------------------------------------------------------------------- */
 const DATA_URL = '/api/evretirio';
-const SHOW_POPULAR = true;
+const SHOW_POPULAR = false;
 // true: τα Θέματα εμφανίζονται ανοιγμένα (με την κάρτα του θεματοφύλακα). false: εμφανίζονται κλειστά.
 const TOPICS_EXPANDED = true;
 
@@ -444,7 +446,7 @@ const GROUP_BY = {
 const strip = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const norm = s => strip(s).toLowerCase().replace(/ς/g, 'σ');
 const collator = new Intl.Collator('el', { sensitivity: 'base', numeric: true });
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])).replace('(', '').replace(')', '');
 const $ = id => document.getElementById(id);
 const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 
@@ -525,11 +527,11 @@ function itemHTML(t) {
   ].join('');
   return `
     <div class="tp-item">
-      <button class="tp-row" type="button" data-id="${esc(t.id)}" aria-expanded="${open}" aria-controls="tp-p-${esc(t.id)}">
+      <span class="tp-row" data-id="${esc(t.id)}" aria-expanded="${open}" aria-controls="tp-p-${esc(t.id)}">
         <span class="t${state.mode === 'alpha' ? ' accent' : ''}">${esc(t.title)}</span>
         ${t.unit ? `<span class="tp-tag">${esc(t.unit)}</span>` : ''}
-        ${ICONS.caret}
-      </button>
+       
+      </span>
       <div class="tp-panel" id="tp-p-${esc(t.id)}" ${open ? '' : 'hidden'}>
         <div class="tp-card">
           ${c.name || c.role ? `
@@ -601,15 +603,15 @@ function renderResults() {
 function render() { renderLetters(); renderResults(); }
 
 /* ---------------- Events ---------------- */
-$('tp-results').addEventListener('click', e => {
-  const btn = e.target.closest('.tp-row');
-  if (!btn) return;
-  const id = btn.dataset.id;
-  const open = btn.getAttribute('aria-expanded') !== 'true';
-  btn.setAttribute('aria-expanded', open);
-  document.getElementById('tp-p-' + id).hidden = !open;
-  state.toggled.has(id) ? state.toggled.delete(id) : state.toggled.add(id);
-});
+// $('tp-results').addEventListener('click', e => {
+//   const btn = e.target.closest('.tp-row');
+//   if (!btn) return;
+//   const id = btn.dataset.id;
+//   const open = btn.getAttribute('aria-expanded') !== 'true';
+//   btn.setAttribute('aria-expanded', open);
+//   document.getElementById('tp-p-' + id).hidden = !open;
+//   state.toggled.has(id) ? state.toggled.delete(id) : state.toggled.add(id);
+// });
 
 $('tp-letters').addEventListener('scroll', updateFade, { passive: true });
 window.addEventListener('resize', updateFade);
@@ -773,7 +775,7 @@ const SCHEMAS = {
     one:"εγκατάσταση", many:"εγκαταστάσεις",
     fields:{code:["Κωδικός Εγκατάστασης","Κωδικός"],name:["Ονομασία"],type:["Κατηγορία Εγκατάστασης"],address:["Διεύθυνση"],tk:["ΤΚ"],city:["Πόλη / Περιοχή"],geo:["Γεωγραφική Περιφέρεια"],network:["Δίκτυο Εξυπηρέτησης","ΔΙΚΤΥΟ"],region:["ΠΕΡΙΦΕΡΕΙΑ"],status:["Κατάσταση"],loctype:["Τύπος τοποθεσίας"],owner:["Ιδιοκτησιακό καθεστώς"],area:["Επιφάνεια ακινήτου (τ.μ.)"],desc:["Ανάλυση / περιγραφή ακινήτου"],email:["Email"],update:["ΤΕΛΕΥΤΑΙΑ ΕΝΗΜΕΡΩΣΗ"],phone:["Τηλέφωνο","Τηλέφωνα","Τηλ.","Τηλέφωνο επικοινωνίας"]},
     typeLabel:"Κατηγορία",
-    facets:[["type","Κατηγορία"],["geo","Γεωγρ. περιφέρεια"],["network","Δίκτυο"],["region","Περιφέρεια"],["owner","Ιδιοκτησία"],["loctype","Τύπος τοποθεσίας"]]
+    facets:[["type","Κατηγορία"],["geo","Γεωγρ. περιφέρεια"],["network","Δίκτυο Εξυπηρέτησης"],["region","Περιφέρεια"],["owner","Ιδιοκτησία"],["loctype","Τύπος τοποθεσίας"]]
   }
 };
 // Τι γράφει το φίλτρο όταν δεν έχει επιλεγεί τίποτα
@@ -812,11 +814,14 @@ const COLUMNS = [
   {key:"status",label:"Κατάσταση",hidden:true},
   {key:"owner",label:"Ιδιοκτησία",hidden:true},
   {key:"phone",label:"Τηλέφωνο",nosort:true,cls:"phone"},
+  {key:"email",label:"Email",nosort:true,cls:"email"},
   {key:"area",label:"Επιφάνεια (τ.μ.)",hidden:true}
 ];
 // Στήλες του πίνακα (ίδιες για όλα τα είδη): το Τηλέφωνο αντικατέστησε την Κατάσταση και την Ιδιοκτησία,
 // που εμφανίζονται πλέον στη γραμμή λεπτομερειών και παραμένουν διαθέσιμες στην ταξινόμηση/φίλτρα.
 const colsOf = g => COLUMNS.filter(c=>!c.hidden);
+// Ετικέτα στήλης: το «Δίκτυο» λέγεται «Δίκτυο Εξυπηρέτησης» σε όλες τις εγκαταστάσεις εκτός από τα Καταστήματα.
+const colLabel = (c,g) => c.key==="network" && g.ds.kind!=="stores" ? "Δίκτυο Εξυπηρέτησης" : (c.label || g.ds.sc.typeLabel);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1016,10 +1021,10 @@ function renderFacetShells(){
   ).join("");
 }
 function renderSortSelect(){
-  const opts=[], tl = G().ds.sc.typeLabel;
+  const opts=[], g = G();
   for(const c of COLUMNS){
     if(c.nosort) continue;
-    const l = c.label || tl;
+    const l = colLabel(c,g);
     if(c.key==="area"){ opts.push(["area:-1",l+": μεγαλύτερη πρώτα"],["area:1",l+": μικρότερη πρώτα"]); }
     else opts.push([c.key+":1",l+": Α→Ω"],[c.key+":-1",l+": Ω→Α"]);
   }
@@ -1084,15 +1089,15 @@ function renderChips(){
 }
 
 function renderHead(){
-  const v=V(), tl=G().ds.sc.typeLabel;
-  $("fc-thead").innerHTML = "<tr>" + colsOf(G()).map(c=>{
-    const l = c.label || tl;
+  const v=V(), g=G();
+  $("fc-thead").innerHTML = "<tr>" + colsOf(g).map(c=>{
+    const l = colLabel(c,g);
     if(c.nosort) return `<th class="${c.cls||""}"><span class="th-plain">${esc(l)}</span></th>`;
     const on = v.sort.key===c.key;
     const aria = on ? (v.sort.dir===1?"ascending":"descending") : "none";
     const arrow = on ? (v.sort.dir===1?"▲":"▼") : "▲";
     return `<th class="${c.cls||""}" aria-sort="${aria}"><button type="button" data-sort="${c.key}">${esc(l)}<span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
-  }).join("") + `<th aria-label="Λεπτομέρειες"></th></tr>`;
+  }).join("") + `</tr>`;
 }
 
 const blank = `<span class="blank">—</span>`;
@@ -1121,8 +1126,13 @@ function phoneLinks(it){
   return `<span>${it.phones.map(p=>{ const h=href(p); return h ? `<a class="tel" href="tel:${esc(h)}">${esc(p)}</a>` : `<span class="tel">${esc(p)}</span>`; }).join("")}</span>`;
 }
 
+function emailLinks(it){
+  if(!it.emails.length) return blank;
+  return `<span>${it.emails.map(e=>`<a class="eml" href="mailto:${esc(e)}">${esc(e)}</a>`).join("")}</span>`;
+}
+
 function renderBody(list){
-  const g=G(), d=g.ds, v=V(), tl=d.sc.typeLabel, span=colsOf(g).length+1;
+  const g=G(), d=g.ds, v=V(), tl=d.sc.typeLabel, span=colsOf(g).length;
   if(!g.items.length){
     $("fc-tbody").innerHTML = `<tr><td colspan="${span}" class="empty"><p>Δεν υπάρχουν εγγραφές σε αυτό το είδος εγκατάστασης.</p></td></tr>`;
     return;
@@ -1132,30 +1142,18 @@ function renderBody(list){
     return;
   }
   $("fc-tbody").innerHTML = list.map(it=>{
-    const open = v.open.has(it.id);
-    const st = it.status==="Σε λειτουργία" ? "ok" : it.status==="Μελλοντικό" ? "future" : "";
-    const row = `<tr class="row ${open?"open":""}" data-id="${it.id}">
+    const row = `<tr class="row" data-id="${it.id}">
       <td class="code">${txt(it.code)}</td>
-      <td class="name"><button class="nm" type="button" aria-expanded="${open}">${txt(it.name)}</button></td>
+      <td class="name"><span class="nm">${txt(it.name)}</span></td>
       <td data-label="${esc(tl)}">${it.type?`<span class="fc-tag" style="--c:${d.colors[it.type]}">${esc(it.type)}</span>`:blank}</td>
       <td data-label="Τοποθεσία"><span>${txt(it.address)}<span class="second">${esc([it.tk,it.city].filter(Boolean).join(" "))||""}</span></span></td>
       <td class="map" data-label="Χάρτης">${mapLink(it)}</td>
       <td data-label="Γεωγρ. περιφέρεια">${txt(it.geo)}</td>
-      <td class="net" data-label="Δίκτυο"><span>${txt(it.network)}${it.region?`<span class="second">${esc(it.region)}</span>`:""}</span></td>
+      <td class="net" data-label="${esc(colLabel({key:"network"},g))}"><span>${txt(it.network)}${it.region?`<span class="second">${esc(it.region)}</span>`:""}</span></td>
       <td class="phone" data-label="Τηλέφωνο">${phoneLinks(it)}</td>
-      <td class="chev muted" aria-hidden="true">${open?"▾":"▸"}</td>
+      <td class="email" data-label="Email">${emailLinks(it)}</td>
     </tr>`;
-    if(!open) return row;
-    const items = [
-      ["Περιγραφή ακινήτου", txt(it.desc)],
-      ["Email", it.emails.length ? it.emails.map(e=>`<a href="mailto:${esc(e)}">${esc(e)}</a>`).join("<br>") : blank],
-      ["Διεύθυνση", txt([it.address,[it.tk,it.city].filter(Boolean).join(" ")].filter(Boolean).join(", "))],
-      ["Επιφάνεια ακινήτου", it.area!=null ? esc(nf.format(it.area))+" τ.μ."+(it.areaRaw && it.areaRaw!==String(it.area) ? `<span class="second">Όπως καταχωρήθηκε: ${esc(it.areaRaw)}</span>` : "") : txt(it.areaRaw)]
-    ];
-    items.push(["Κατάσταση", it.status ? `<span class="status ${st}">${esc(it.status)}</span>` : blank],["Ιδιοκτησία", txt(it.owner)]);
-    if(d.has("region")) items.push(["Περιφέρεια", txt(it.region)]);
-    if(d.has("loctype")) items.push(["Τύπος τοποθεσίας", txt(it.loctype)]);
-    return row + `<tr class="detail"><td colspan="${span}"><dl class="dgrid">${items.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></td></tr>`;
+    return row;
   }).join("");
 }
 
@@ -1182,14 +1180,6 @@ document.addEventListener("click", e=>{
     else if(k==="q"){ v.q=""; syncInputs(); }
     else { const s=v.sel[k]; s && s.delete(ch.dataset.val); }
     render(); return; }
-
-  const row = e.target.closest("tr.row");
-  if(row && !e.target.closest("a")){
-    const v=V(), id=row.dataset.id;
-    v.open.has(id)?v.open.delete(id):v.open.add(id);
-    render();
-    if(e.detail===0){ const again=document.querySelector(`tr.row[data-id="${CSS.escape(id)}"] .nm`); if(again) again.focus({preventScroll:true}); }
-  }
 });
 $("fc-facets").addEventListener("change", e=>{
   const det=e.target.closest("details.facet"); if(!det) return;
