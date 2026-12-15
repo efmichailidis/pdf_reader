@@ -96,12 +96,18 @@ button{cursor:pointer}
 .tp-group+.tp-group{margin-top:14px}
 .tp-scroll{overflow-y:visible}
 .tp-list{background:#fff;border:1px solid var(--line);border-radius:6px}
-.tp-scroll.tp-list{overflow-y:auto; /* max-height:min(62vh,430px); */}
+.tp-scroll.tp-list{
+  overflow-y:auto; 
+  max-height:min(62vh,430px);
+}
 .tp-item+.tp-item{border-top:1px solid var(--line)}
 .tp-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:0;padding:13px 16px}
 .tp-row:hover{background:var(--row-hover)}
 .tp-row .t{flex:1;font-size:14px}
-.tp-row .t.accent{color:var(--accent)}
+.tp-row .t.accent{
+  color:var(--accent);
+  font-weight: 700;
+}
 .tp-tag{background:var(--tag);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:4px;white-space:nowrap}
 .tp-caret{color:var(--accent);transition:transform .15s ease;flex:none}
 .tp-row[aria-expanded="true"] .tp-caret{transform:rotate(180deg)}
@@ -167,7 +173,13 @@ details.facet.active .fval{font-weight:700}
 .fc-note summary::-webkit-details-marker{display:none}
 .fc-note pre{white-space:pre-wrap;text-align:left;font:inherit;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 14px;margin:8px 0 0;max-width:80ch}
 
-.fc-tablewrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);overflow:auto; /* max-height:min(70vh,620px) */}
+.fc-tablewrap{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius-m);
+  overflow:auto; 
+  max-height:min(70vh,620px)
+}
 .fc table{width:100%;border-collapse:collapse;font-size:14px}
 .fc thead th{box-shadow:inset 0 -2px 0 var(--ink);position:sticky;top:0;background:#fff;text-align:left;font-weight:600;padding:0;white-space:nowrap;z-index:2}
 .fc th button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:14px 12px;width:100%;box-sizing:border-box}
@@ -555,7 +567,7 @@ function itemHTML(t) {
           ${c.name || c.role ? `
             <div class="lbl">Θεματοφύλακας</div>
             ${c.role ? `<div class="role">${esc(c.role)}</div>` : ''}
-            ${c.name ? `<div class="name">${esc(c.name)}</div>` : ''}
+            ${c.name ? `<div class="role"> <!-- <div class="name"> --> ${esc(c.name)}</div>` : ''}
             ${contact}` : '<div class="none">Δεν έχει οριστεί Θεματοφύλακας για αυτό το Θέμα.</div>'}
         </div>
       </div>
